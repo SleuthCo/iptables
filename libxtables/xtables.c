@@ -16,6 +16,27 @@
  *	Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 #include "config.h"
+/*
+ * secure_getenv() returns NULL when AT_SECURE is set (setuid/setgid/caps),
+ * preventing environment variable injection in privileged processes.
+ * Available in glibc >= 2.17. Fallback: ignore env when euid != uid.
+ */
+#if !defined(HAVE_SECURE_GETENV) && !defined(secure_getenv)
+# if defined(__GLIBC__) && defined(__GLIBC_MINOR__)
+#  if (__GLIBC__ > 2) || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 17)
+#   define HAVE_SECURE_GETENV 1
+#  endif
+# endif
+# ifndef HAVE_SECURE_GETENV
+static inline const char *secure_getenv(const char *name)
+{
+	if (geteuid() != getuid() || getegid() != getgid())
+		return NULL;
+	return getenv(name);
+}
+# endif
+#endif
+
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -244,10 +265,10 @@ static void dlreg_free(void)
 
 void xtables_init(void)
 {
-	xtables_libdir = getenv("XTABLES_LIBDIR");
+	xtables_libdir = secure_getenv("XTABLES_LIBDIR");
 	if (xtables_libdir != NULL)
 		return;
-	xtables_libdir = getenv("IPTABLES_LIB_DIR");
+	xtables_libdir = secure_getenv("IPTABLES_LIB_DIR");
 	if (xtables_libdir != NULL) {
 		fprintf(stderr, "IPTABLES_LIB_DIR is deprecated, "
 		        "use XTABLES_LIBDIR.\n");
@@ -260,7 +281,7 @@ void xtables_init(void)
 	 * (shared) libxt_*.so files, makes less sense to have
 	 * IPTABLES_LIB_DIR != IP6TABLES_LIB_DIR.
 	 */
-	xtables_libdir = getenv("IP6TABLES_LIB_DIR");
+	xtables_libdir = secure_getenv("IP6TABLES_LIB_DIR");
 	if (xtables_libdir != NULL) {
 		fprintf(stderr, "IP6TABLES_LIB_DIR is deprecated, "
 		        "use XTABLES_LIBDIR.\n");

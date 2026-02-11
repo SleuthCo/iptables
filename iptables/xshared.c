@@ -1,4 +1,25 @@
 #include <config.h>
+/*
+ * secure_getenv() returns NULL when AT_SECURE is set (setuid/setgid/caps),
+ * preventing environment variable injection in privileged processes.
+ * Available in glibc >= 2.17. Fallback: ignore env when euid != uid.
+ */
+#if !defined(HAVE_SECURE_GETENV) && !defined(secure_getenv)
+# if defined(__GLIBC__) && defined(__GLIBC_MINOR__)
+#  if (__GLIBC__ > 2) || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 17)
+#   define HAVE_SECURE_GETENV 1
+#  endif
+# endif
+# ifndef HAVE_SECURE_GETENV
+static inline const char *secure_getenv(const char *name)
+{
+	if (geteuid() != getuid() || getegid() != getgid())
+		return NULL;
+	return getenv(name);
+}
+# endif
+#endif
+
 #include <ctype.h>
 #include <getopt.h>
 #include <errno.h>
@@ -255,7 +276,7 @@ static int xtables_lock(int wait, struct timeval *wait_interval)
 	time_left.tv_sec = wait;
 	time_left.tv_usec = 0;
 
-	lock_file = getenv("XTABLES_LOCKFILE");
+	lock_file = secure_getenv("XTABLES_LOCKFILE");
 	if (lock_file == NULL || lock_file[0] == '\0')
 		lock_file = XT_LOCK_NAME;
 

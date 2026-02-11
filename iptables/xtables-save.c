@@ -7,6 +7,27 @@
  *
  */
 #include "config.h"
+/*
+ * secure_getenv() returns NULL when AT_SECURE is set (setuid/setgid/caps),
+ * preventing environment variable injection in privileged processes.
+ * Available in glibc >= 2.17. Fallback: ignore env when euid != uid.
+ */
+#if !defined(HAVE_SECURE_GETENV) && !defined(secure_getenv)
+# if defined(__GLIBC__) && defined(__GLIBC_MINOR__)
+#  if (__GLIBC__ > 2) || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 17)
+#   define HAVE_SECURE_GETENV 1
+#  endif
+# endif
+# ifndef HAVE_SECURE_GETENV
+static inline const char *secure_getenv(const char *name)
+{
+	if (geteuid() != getuid() || getegid() != getgid())
+		return NULL;
+	return getenv(name);
+}
+# endif
+#endif
+
 #include <getopt.h>
 #include <errno.h>
 #include <libgen.h>
@@ -215,7 +236,7 @@ xtables_save_main(int family, int argc, char *argv[],
 		tables = xtables_arp;
 		break;
 	case NFPROTO_BRIDGE: {
-		const char *ctr = getenv("EBTABLES_SAVE_COUNTER");
+		const char *ctr = secure_getenv("EBTABLES_SAVE_COUNTER");
 
 		if (!(d.format & FMT_NOCOUNTS)) {
 			d.format |= FMT_EBT_SAVE;
