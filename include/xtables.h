@@ -645,6 +645,25 @@ extern void _init(void);
 
 #endif
 
+
+/*
+ * secure_getenv() returns NULL when the process runs with elevated
+ * privileges (setuid, setgid, file capabilities).  This prevents
+ * environment variables like XTABLES_LIBDIR from being used to load
+ * attacker-controlled shared libraries via dlopen() when the binary
+ * has been granted capabilities (e.g. setcap cap_net_admin+ep).
+ *
+ * Available natively in glibc >= 2.17.  The fallback uses
+ * getauxval(AT_SECURE) which is available since glibc 2.16.
+ */
+#ifndef HAVE_SECURE_GETENV
+# include <sys/auxv.h>
+static inline const char *secure_getenv(const char *name)
+{
+	return getauxval(AT_SECURE) ? NULL : getenv(name);
+}
+#endif
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

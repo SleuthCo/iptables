@@ -215,7 +215,7 @@ xtables_save_main(int family, int argc, char *argv[],
 		tables = xtables_arp;
 		break;
 	case NFPROTO_BRIDGE: {
-		const char *ctr = getenv("EBTABLES_SAVE_COUNTER");
+		const char *ctr = secure_getenv("EBTABLES_SAVE_COUNTER");
 
 		if (!(d.format & FMT_NOCOUNTS)) {
 			d.format |= FMT_EBT_SAVE;

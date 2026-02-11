@@ -244,10 +244,10 @@ static void dlreg_free(void)
 
 void xtables_init(void)
 {
-	xtables_libdir = getenv("XTABLES_LIBDIR");
+	xtables_libdir = secure_getenv("XTABLES_LIBDIR");
 	if (xtables_libdir != NULL)
 		return;
-	xtables_libdir = getenv("IPTABLES_LIB_DIR");
+	xtables_libdir = secure_getenv("IPTABLES_LIB_DIR");
 	if (xtables_libdir != NULL) {
 		fprintf(stderr, "IPTABLES_LIB_DIR is deprecated, "
 		        "use XTABLES_LIBDIR.\n");
@@ -260,7 +260,7 @@ void xtables_init(void)
 	 * (shared) libxt_*.so files, makes less sense to have
 	 * IPTABLES_LIB_DIR != IP6TABLES_LIB_DIR.
 	 */
-	xtables_libdir = getenv("IP6TABLES_LIB_DIR");
+	xtables_libdir = secure_getenv("IP6TABLES_LIB_DIR");
 	if (xtables_libdir != NULL) {
 		fprintf(stderr, "IP6TABLES_LIB_DIR is deprecated, "
 		        "use XTABLES_LIBDIR.\n");
